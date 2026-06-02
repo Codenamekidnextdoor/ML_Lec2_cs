@@ -1,0 +1,574 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Decision Trees Cheat Sheet — COMS3007</title>
+<link href="https://fonts.googleapis.com/css2?family=Space+Mono:wght@400;700&family=DM+Sans:wght@300;400;500;600&display=swap" rel="stylesheet">
+<style>
+  :root {
+    --bg: #fafaf8;
+    --surface: #ffffff;
+    --border: #e2e0d8;
+    --border-dark: #c8c5bc;
+    --accent1: #2d219b;   /* deep indigo */
+    --accent2: #0f7a5a;   /* emerald */
+    --accent3: #b22a1e;   /* crimson */
+    --accent4: #8a5a00;   /* amber */
+    --accent5: #5c2e82;   /* purple */
+    --text: #1a1a18;
+    --text-muted: #52524e;
+    --text-dim: #8c8c87;
+    --mono: 'Space Mono', monospace;
+    --sans: 'DM Sans', sans-serif;
+  }
+
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+
+  body {
+    font-family: var(--sans);
+    background: var(--bg);
+    color: var(--text);
+    font-size: 11.5px;
+    line-height: 1.5;
+  }
+
+  /* ── Print layout ── */
+  @media print {
+    body { font-size: 9px; }
+    .no-print { display: none !important; }
+    .page { padding: 12mm; }
+    .grid { gap: 8px; }
+    .cell { padding: 8px 10px; }
+    h1 { font-size: 18px !important; }
+  }
+
+  /* ── Page wrapper ── */
+  .page {
+    max-width: 1100px;
+    margin: 0 auto;
+    padding: 20px;
+  }
+
+  /* ── Header ── */
+  .cheat-header {
+    display: flex;
+    justify-content: space-between;
+    align-items: flex-end;
+    border-bottom: 2px solid var(--text);
+    padding-bottom: 10px;
+    margin-bottom: 14px;
+  }
+  h1 {
+    font-family: var(--mono);
+    font-size: 20px;
+    font-weight: 700;
+    color: var(--text);
+    letter-spacing: -0.5px;
+  }
+  .header-right {
+    text-align: right;
+    font-size: 10px;
+    color: var(--text-dim);
+    font-family: var(--mono);
+  }
+
+  /* ── Grid ── */
+  .grid {
+    display: grid;
+    grid-template-columns: repeat(3, 1fr);
+    gap: 10px;
+  }
+  .grid-2 { grid-template-columns: 1fr 1fr; }
+  .grid-wide { grid-column: span 2; }
+  .grid-full { grid-column: span 3; }
+
+  /* ── Cell ── */
+  .cell {
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: 6px;
+    padding: 10px 12px;
+    position: relative;
+  }
+  .cell-title {
+    font-family: var(--mono);
+    font-size: 9.5px;
+    font-weight: 700;
+    letter-spacing: 1.5px;
+    text-transform: uppercase;
+    margin-bottom: 7px;
+    padding-bottom: 5px;
+    border-bottom: 1px solid var(--border);
+  }
+  .c1 .cell-title { color: var(--accent1); border-color: rgba(45,33,155,0.15); }
+  .c2 .cell-title { color: var(--accent2); border-color: rgba(15,122,90,0.15); }
+  .c3 .cell-title { color: var(--accent3); border-color: rgba(178,42,30,0.15); }
+  .c4 .cell-title { color: var(--accent4); border-color: rgba(138,90,0,0.15); }
+  .c5 .cell-title { color: var(--accent5); border-color: rgba(92,46,130,0.15); }
+
+  .cell-title::before {
+    content: '';
+    display: inline-block;
+    width: 6px; height: 6px;
+    border-radius: 50%;
+    margin-right: 7px;
+    vertical-align: middle;
+    position: relative; top: -1px;
+  }
+  .c1 .cell-title::before { background: var(--accent1); }
+  .c2 .cell-title::before { background: var(--accent2); }
+  .c3 .cell-title::before { background: var(--accent3); }
+  .c4 .cell-title::before { background: var(--accent4); }
+  .c5 .cell-title::before { background: var(--accent5); }
+
+  /* ── Formula boxes ── */
+  .formula {
+    font-family: var(--mono);
+    font-size: 10.5px;
+    background: #f4f3ef;
+    border: 1px solid var(--border-dark);
+    border-radius: 4px;
+    padding: 6px 8px;
+    margin: 5px 0;
+    white-space: pre-wrap;
+    line-height: 1.6;
+  }
+
+  /* ── Content lists ── */
+  ul, ol {
+    padding-left: 14px;
+    margin: 4px 0;
+  }
+  li { margin: 2px 0; }
+  p { margin: 3px 0; color: var(--text-muted); }
+  strong { color: var(--text); font-weight: 500; }
+
+  /* ── Table ── */
+  table { width: 100%; border-collapse: collapse; font-size: 11px; }
+  th {
+    font-family: var(--mono);
+    font-size: 9px;
+    text-transform: uppercase;
+    letter-spacing: 1px;
+    padding: 4px 6px;
+    text-align: left;
+    background: #f0efe9;
+    border-bottom: 1px solid var(--border-dark);
+    color: var(--text-muted);
+  }
+  td {
+    padding: 4px 6px;
+    border-bottom: 1px solid var(--border);
+    vertical-align: top;
+  }
+  tr:last-child td { border-bottom: none; }
+
+  /* ── Highlight ── */
+  .hl-green  { color: var(--accent2); font-weight: 500; }
+  .hl-red    { color: var(--accent3); font-weight: 500; }
+  .hl-indigo { color: var(--accent1); font-weight: 500; }
+  .hl-amber  { color: var(--accent4); font-weight: 500; }
+  .hl-purple { color: var(--accent5); font-weight: 500; }
+
+  /* ── Mnemonic strip ── */
+  .mnemonic-strip {
+    background: #f4f3ef;
+    border: 1px solid var(--border-dark);
+    border-radius: 4px;
+    padding: 6px 10px;
+    margin: 5px 0;
+    font-size: 11px;
+  }
+  .mnemonic-label {
+    font-family: var(--mono);
+    font-size: 8.5px;
+    letter-spacing: 1.5px;
+    text-transform: uppercase;
+    color: var(--text-dim);
+    margin-bottom: 2px;
+  }
+
+  /* ── Tree visual ── */
+  .tree-mono {
+    font-family: var(--mono);
+    font-size: 10px;
+    white-space: pre;
+    line-height: 1.6;
+    color: var(--text-muted);
+  }
+
+  /* ── Steps inline ── */
+  .steps-inline { padding: 0; list-style: none; }
+  .steps-inline li {
+    display: flex;
+    gap: 7px;
+    margin-bottom: 5px;
+    align-items: flex-start;
+  }
+  .step-dot {
+    flex-shrink: 0;
+    width: 16px; height: 16px;
+    border-radius: 50%;
+    background: var(--accent1);
+    color: white;
+    font-family: var(--mono);
+    font-size: 8px;
+    display: flex; align-items: center; justify-content: center;
+    margin-top: 1px;
+    font-weight: 700;
+  }
+
+  /* ── Print button ── */
+  .print-btn {
+    position: fixed;
+    bottom: 20px;
+    right: 20px;
+    background: var(--accent1);
+    color: white;
+    border: none;
+    border-radius: 6px;
+    padding: 10px 20px;
+    font-family: var(--mono);
+    font-size: 12px;
+    cursor: pointer;
+    z-index: 100;
+    letter-spacing: 1px;
+  }
+  .print-btn:hover { background: #3d2fbb; }
+
+  /* ── Section divider ── */
+  .divider {
+    grid-column: span 3;
+    height: 1px;
+    background: var(--border);
+    margin: 2px 0;
+  }
+
+  /* Worked example step */
+  .worked { background: rgba(45,33,155,0.04); border-left: 2px solid var(--accent1); padding: 4px 8px; margin: 4px 0; font-size: 10.5px; }
+  .worked .step-n { font-family: var(--mono); color: var(--accent1); font-size: 9px; }
+</style>
+</head>
+<body>
+
+<div class="page">
+
+  <!-- HEADER -->
+  <div class="cheat-header">
+    <div>
+      <h1>Decision Trees — Cheat Sheet</h1>
+      <div style="font-size:10px;color:var(--text-dim);font-family:var(--mono);margin-top:3px">COMS3007 Machine Learning · Lecture 2 · Exam Revision</div>
+    </div>
+    <div class="header-right">
+      Simon Rosen · Wits University<br>
+      Exam scope: Lectures 0–7 (no RL/Lecture 8)
+    </div>
+  </div>
+
+  <!-- ══════════ GRID START ══════════ -->
+  <div class="grid">
+
+    <!-- ─── CELL 1: What is a Decision Tree ─── -->
+    <div class="cell c1">
+      <div class="cell-title">What is a Decision Tree</div>
+      <p><strong>Supervised</strong> ML model (classification or regression). Asks questions about features to route a data point to a leaf (prediction).</p>
+
+      <div class="tree-mono" style="margin-top:6px">
+             [<span style="color:var(--accent1)">Outlook?</span>]
+         Sunny /   | Overcast  \ Rain
+           /       |             \
+    [<span style="color:var(--accent1)">Humidity]</span>  <span style="color:var(--accent2)">YES</span>      [<span style="color:var(--accent1)">Wind?</span>]
+     High | Normal          Strong| Weak
+       <span style="color:var(--accent3)">NO</span>     <span style="color:var(--accent2)">YES</span>            <span style="color:var(--accent3)">NO</span>   <span style="color:var(--accent2)">YES</span>
+      </div>
+
+      <div style="margin-top:7px">
+        <strong>Parts:</strong>
+        <ul>
+          <li><strong>Root node</strong> — top question (best feature)</li>
+          <li><strong>Internal node</strong> — feature question</li>
+          <li><strong>Branch/Edge</strong> — specific feature value</li>
+          <li><strong>Leaf node</strong> — final prediction</li>
+        </ul>
+      </div>
+      <div class="mnemonic-strip" style="margin-top:8px">
+        <div class="mnemonic-label">Rules</div>
+        AND (∧) down a path · OR (∨) across paths<br>
+        <em>PlayTennis = (Sunny∧Normal) ∨ Overcast ∨ (Rain∧Weak)</em>
+      </div>
+    </div>
+
+    <!-- ─── CELL 2: Entropy ─── -->
+    <div class="cell c2">
+      <div class="cell-title">Entropy H(D)</div>
+      <div class="formula">H(D) = −∑ᵢ pᵢ · log₂(pᵢ)
+
+Convention: 0 · log₂(0) = 0
+Units: bits  |  Base 2 by convention</div>
+
+      <table style="margin-top:6px">
+        <thead><tr><th>Scenario</th><th>Entropy</th><th>Meaning</th></tr></thead>
+        <tbody>
+          <tr><td>All one class</td><td class="hl-green">H = 0</td><td>Perfect purity</td></tr>
+          <tr><td>50/50 binary</td><td class="hl-red">H = 1.0</td><td>Max uncertainty</td></tr>
+          <tr><td>K equal classes</td><td class="hl-amber">H = log₂(K)</td><td>Max for K classes</td></tr>
+          <tr><td>Tennis: 9Y/5N (14 total)</td><td>≈ 0.940</td><td>Slightly uncertain</td></tr>
+        </tbody>
+      </table>
+
+      <div class="mnemonic-strip" style="margin-top:7px">
+        <div class="mnemonic-label">Remember</div>
+        <strong>Lower H = purer = better predictions</strong><br>
+        Like a sorted filing cabinet (H=0) vs. random pile (H=max)
+      </div>
+
+      <div style="margin-top:7px">
+        <strong>Quick examples:</strong><br>
+        H(½,½) = 1.0 &nbsp;|&nbsp; H(¾,¼) ≈ 0.811 &nbsp;|&nbsp; H(⅔,⅓) ≈ 0.918
+      </div>
+    </div>
+
+    <!-- ─── CELL 3: Information Gain ─── -->
+    <div class="cell c3">
+      <div class="cell-title">Information Gain</div>
+      <div class="formula">Gain(D, F) = H(D) − (1/|D|) · Σ_{f} |D_f| · H(D_f)
+
+= H(before) − weighted avg H(children)
+Choose F with MAXIMUM Gain</div>
+
+      <div style="margin-top:7px"><strong>From slides (|D|=6, H=1.0):</strong></div>
+      <table style="margin-top:4px">
+        <thead><tr><th>Feature</th><th>Children</th><th>Gain</th><th>Decision</th></tr></thead>
+        <tbody>
+          <tr><td>F1 (A/B)</td><td>H=0.918, H=0.918</td><td>0.082</td><td></td></tr>
+          <tr><td>F2 (S/T)</td><td>H=1.0, H=1.0</td><td class="hl-red">0.000</td><td>Useless!</td></tr>
+          <tr><td>F3 (G/E)</td><td>H=0.811, H=0</td><td class="hl-green">0.459</td><td>✓ Split first</td></tr>
+        </tbody>
+      </table>
+
+      <div class="mnemonic-strip" style="margin-top:7px">
+        <div class="mnemonic-label">Key Rules</div>
+        Gain = 0 → useless feature (no improvement)<br>
+        Gain = H(D) → perfect split (one branch is pure)<br>
+        Gain ≥ 0 always (can never be negative)
+      </div>
+    </div>
+
+    <!-- ─── CELL 4: ID3 Algorithm ─── -->
+    <div class="cell c1">
+      <div class="cell-title">ID3 Algorithm — FABSS</div>
+      <ul class="steps-inline">
+        <li><div class="step-dot">F</div><div><strong>Find</strong> feature with max Gain(D,F)</div></li>
+        <li><div class="step-dot">A</div><div><strong>Assign</strong> as decision node</div></li>
+        <li><div class="step-dot">B</div><div><strong>Branch</strong> for each value of F</div></li>
+        <li><div class="step-dot">S</div><div><strong>Sort</strong> training examples to branches</div></li>
+        <li><div class="step-dot">S</div><div><strong>Stop</strong> if pure; else recurse on each branch</div></li>
+      </ul>
+
+      <div style="margin-top:8px"><strong>Stopping conditions:</strong></div>
+      <table style="margin-top:3px">
+        <thead><tr><th>Condition</th><th>Action</th></tr></thead>
+        <tbody>
+          <tr><td>All examples same class</td><td class="hl-green">Leaf = that class</td></tr>
+          <tr><td>No features remaining</td><td class="hl-amber">Leaf = most common class</td></tr>
+          <tr><td>Branch empty</td><td>Leaf = parent's most common</td></tr>
+        </tbody>
+      </table>
+
+      <div class="mnemonic-strip" style="margin-top:7px">
+        <div class="mnemonic-label">Greedy Warning</div>
+        ID3 is <strong>greedy</strong> — locally optimal, not globally. It may not build the smallest/best tree overall.
+      </div>
+    </div>
+
+    <!-- ─── CELL 5: Pruning ─── -->
+    <div class="cell c4">
+      <div class="cell-title">Overfitting &amp; Pruning</div>
+      <p><strong>Overfitting:</strong> Full tree memorises train data → fails on new data. Especially bad at low-count leaves.</p>
+
+      <div style="margin-top:7px"><strong>Reduced-Error Pruning:</strong></div>
+      <ul class="steps-inline" style="margin-top:4px">
+        <li><div class="step-dot" style="background:var(--accent4)">1</div><div>Build tree T on <strong>training</strong> data</div></li>
+        <li><div class="step-dot" style="background:var(--accent4)">2</div><div>Compute errorV(T) on <strong>validation</strong> data</div></li>
+        <li><div class="step-dot" style="background:var(--accent4)">3</div><div>Try pruning subtree → T' (leaf = most common class)</div></li>
+        <li><div class="step-dot" style="background:var(--accent4)">4</div><div>If errorV(T') &lt; errorV(T) → keep T', repeat</div></li>
+        <li><div class="step-dot" style="background:var(--accent4)">5</div><div>Report accuracy on <strong>test</strong> set only at end</div></li>
+      </ul>
+
+      <div class="formula" style="margin-top:6px">errorV(T) = misclassifications / |validation set|</div>
+
+      <div class="mnemonic-strip">
+        <div class="mnemonic-label">TVT Rule</div>
+        <strong>Train → Validate (prune) → Test (report)</strong><br>
+        ⚠ NEVER use test set before final evaluation!
+      </div>
+    </div>
+
+    <!-- ─── CELL 6: Continuous Variables ─── -->
+    <div class="cell c5">
+      <div class="cell-title">Continuous Variables</div>
+      <p>Can't branch on infinite values. Convert to <strong>binary threshold</strong>: "F &lt; t ?"</p>
+
+      <div style="margin-top:6px"><strong>Finding best split point:</strong></div>
+      <ul class="steps-inline" style="margin-top:4px">
+        <li><div class="step-dot" style="background:var(--accent5)">1</div><div>Choose candidate thresholds (e.g., 0.1, 0.5, 0.9)</div></li>
+        <li><div class="step-dot" style="background:var(--accent5)">2</div><div>Create binary feature: True if F&lt;t, else False</div></li>
+        <li><div class="step-dot" style="background:var(--accent5)">3</div><div>Compute Gain for each threshold</div></li>
+        <li><div class="step-dot" style="background:var(--accent5)">4</div><div>Pick threshold with max Gain → replace F</div></li>
+      </ul>
+
+      <div style="margin-top:6px"><strong>Example (from slides, H(D)=0.971):</strong></div>
+      <table style="margin-top:4px">
+        <thead><tr><th>Threshold</th><th>Gain</th></tr></thead>
+        <tbody>
+          <tr><td>F1 &lt; 0.1</td><td class="hl-red">0 (all F, no split)</td></tr>
+          <tr><td>F1 &lt; 0.5</td><td class="hl-green">0.420 ✓ winner</td></tr>
+          <tr><td>F1 &lt; 0.9</td><td>0.322</td></tr>
+        </tbody>
+      </table>
+
+      <div class="mnemonic-strip" style="margin-top:7px">
+        <div class="mnemonic-label">Boundary Shape</div>
+        Decision tree → axis-aligned <strong>rectangular</strong> regions in feature space (step functions, not curves)
+      </div>
+    </div>
+
+    <!-- ─── CELL 7: Regression Trees ─── -->
+    <div class="cell c2">
+      <div class="cell-title">Regression Trees</div>
+      <p>Target is <strong>continuous</strong> (e.g., price). Replace entropy with <strong>Sum of Squares Error</strong>.</p>
+
+      <div class="formula" style="margin-top:6px">μ = (1/N) · Σ tᵢ            ← mean of targets
+
+SoSe(D) = (1/N) · Σ(tᵢ − μ)²  ← spread around mean
+         = 0 when all targets same
+
+SoSeF(D) = Σ_{f} |D_f| · SoSe(D_f)  ← choose F that
+                                         MINIMISES this</div>
+
+      <div style="margin-top:7px"><strong>Leaf prediction</strong> = mean of training targets at leaf</div>
+
+      <div style="margin-top:7px"><strong>Example (N=7):</strong><br>
+      Targets: 2.7, 2.35, 1.98, −0.33, −1.05, 0.77, 0.5<br>
+      μ ≈ 0.989 &nbsp;|&nbsp; SoSe ≈ 1.707</div>
+    </div>
+
+    <!-- ─── CELL 8: Classification vs Regression ─── -->
+    <div class="cell c3">
+      <div class="cell-title">Classification vs Regression — MaGMiS</div>
+      <table>
+        <thead><tr><th></th><th>Classification</th><th>Regression</th></tr></thead>
+        <tbody>
+          <tr><td><strong>Target</strong></td><td>Discrete class</td><td>Continuous number</td></tr>
+          <tr><td><strong>Criterion</strong></td><td>Entropy H</td><td>SoSe</td></tr>
+          <tr><td><strong>Direction</strong></td><td class="hl-green">MAX Gain</td><td class="hl-indigo">MIN SoSe</td></tr>
+          <tr><td><strong>Leaf</strong></td><td>Most common class</td><td>Mean of targets</td></tr>
+          <tr><td><strong>Pruning</strong></td><td>Val. classif. error</td><td>Val. MSE</td></tr>
+        </tbody>
+      </table>
+
+      <div class="mnemonic-strip" style="margin-top:8px">
+        <div class="mnemonic-label">MaGMiS Mnemonic</div>
+        <strong>Ma</strong>x <strong>G</strong>ain (Classification) · <strong>Mi</strong>n <strong>S</strong>oSe (Regression)<br>
+        "Max G, Min S" = MaGMiS
+      </div>
+    </div>
+
+    <!-- ─── CELL 9: All Key Formulas ─── -->
+    <div class="cell c1" style="grid-column: span 3">
+      <div class="cell-title">All Key Formulas at a Glance</div>
+      <div style="display:grid;grid-template-columns:1fr 1fr 1fr;gap:10px">
+        <div>
+          <div style="font-family:var(--mono);font-size:9px;color:var(--accent1);margin-bottom:4px">ENTROPY</div>
+          <div class="formula" style="font-size:10px">H(D) = −∑ pᵢ · log₂(pᵢ)
+pᵢ = (# class i) / |D|
+Convention: 0·log₂(0) = 0</div>
+        </div>
+        <div>
+          <div style="font-family:var(--mono);font-size:9px;color:var(--accent2);margin-bottom:4px">INFORMATION GAIN</div>
+          <div class="formula" style="font-size:10px">Gain(D,F)
+= H(D)
+  − (1/|D|)·Σ_f |D_f|·H(D_f)
+Maximise this to pick feature</div>
+        </div>
+        <div>
+          <div style="font-family:var(--mono);font-size:9px;color:var(--accent3);margin-bottom:4px">SUM OF SQUARES ERROR</div>
+          <div class="formula" style="font-size:10px">μ = (1/N)·Σ tᵢ
+SoSe = (1/N)·Σ(tᵢ−μ)²
+SoSeF = Σ_f |D_f|·SoSe(D_f)
+Minimise SoSeF to pick feature</div>
+        </div>
+      </div>
+    </div>
+
+    <!-- ─── CELL 10: Worked Gain Calculation ─── -->
+    <div class="cell c2" style="grid-column:span 2">
+      <div class="cell-title">Worked Calculation — Step by Step (Exam Format)</div>
+      <p style="margin-bottom:6px"><em>Dataset: 3 Yes, 3 No (|D|=6). Feature F3: G-branch has 3Y,1N; E-branch has 0Y,2N.</em></p>
+
+      <div class="worked"><span class="step-n">STEP 1 · BEFORE:</span> p_Y=3/6=0.5, p_N=3/6=0.5 → H(D) = −0.5·log₂(0.5) − 0.5·log₂(0.5) = <strong>1.0</strong></div>
+      <div class="worked"><span class="step-n">STEP 2 · F3=G branch:</span> |D_G|=4, p_Y=3/4, p_N=1/4 → H(D_G) = −(3/4)·log₂(3/4)−(1/4)·log₂(1/4) ≈ <strong>0.811</strong></div>
+      <div class="worked"><span class="step-n">STEP 3 · F3=E branch:</span> |D_E|=2, p_Y=0, p_N=1 → H(D_E) = −0−1·log₂(1) = <strong>0</strong> (pure!)</div>
+      <div class="worked"><span class="step-n">STEP 4 · GAIN:</span> Gain = H(D) − (1/|D|)·(|D_G|·H(D_G) + |D_E|·H(D_E)) = 1.0 − (1/6)·(4×0.811 + 2×0) = 1.0 − 0.541 = <strong style="color:var(--accent2)">0.459</strong></div>
+
+      <p style="margin-top:6px;font-size:10.5px"><strong>⚠ Exam:</strong> Always write pᵢ values, H formula, each child H, and final subtraction. Partial marks for working.</p>
+    </div>
+
+    <!-- ─── CELL 11: Mnemonics summary ─── -->
+    <div class="cell c4">
+      <div class="cell-title">All Mnemonics</div>
+      <table>
+        <thead><tr><th>Mnemonic</th><th>Meaning</th></tr></thead>
+        <tbody>
+          <tr><td class="hl-amber"><strong>FABSS</strong></td><td>ID3 steps: Find, Assign, Branch, Sort, Stop</td></tr>
+          <tr><td class="hl-amber"><strong>TVT</strong></td><td>Train→Validate(prune)→Test(report)</td></tr>
+          <tr><td class="hl-amber"><strong>MaGMiS</strong></td><td>Max Gain (class.) · Min SoSe (regr.)</td></tr>
+          <tr><td class="hl-amber"><strong>SC-R</strong></td><td>Supervised Classification or Regression</td></tr>
+          <tr><td class="hl-amber"><strong>DETAIL-PR</strong></td><td>Master acronym covering all 8 topics</td></tr>
+        </tbody>
+      </table>
+      <div class="mnemonic-strip" style="margin-top:7px">
+        <div class="mnemonic-label">DETAIL-PR</div>
+        <strong>D</strong>ecision tree · <strong>E</strong>ntropy formula · <strong>T</strong>ree = ID3 · <strong>A</strong>lways max Gain · <strong>I</strong>nfo Gain formula · <strong>L</strong>eaf=most common · <strong>P</strong>runing=TVT · <strong>R</strong>egression=SoSe
+      </div>
+    </div>
+
+    <!-- ─── CELL 12: Common Mistakes ─── -->
+    <div class="cell c3" style="grid-column:span 3">
+      <div class="cell-title">Common Exam Mistakes — Avoid These!</div>
+      <div style="display:grid;grid-template-columns:1fr 1fr 1fr;gap:10px">
+        <div>
+          <strong class="hl-red">✗ Weighted averaging wrong</strong>
+          <p style="margin-top:3px">Don't average H(D_f) values equally. Weight by |D_f|/|D|. Big branches count more.</p>
+        </div>
+        <div>
+          <strong class="hl-red">✗ Using test set for pruning</strong>
+          <p style="margin-top:3px">Test data must ONLY be used for final accuracy reporting. Use validation for all pruning decisions.</p>
+        </div>
+        <div>
+          <strong class="hl-red">✗ Forgetting 0·log₂(0)=0</strong>
+          <p style="margin-top:3px">When a class is absent (p=0), the term contributes 0 to entropy. Don't leave it undefined.</p>
+        </div>
+        <div>
+          <strong class="hl-red">✗ Classification vs Regression direction</strong>
+          <p style="margin-top:3px">Classification: MAX Gain. Regression: MIN SoSe. Don't mix these up!</p>
+        </div>
+        <div>
+          <strong class="hl-red">✗ Stopping too late / too early</strong>
+          <p style="margin-top:3px">Stop when ALL examples same class, OR no features left. Impure + features remaining = keep splitting.</p>
+        </div>
+        <div>
+          <strong class="hl-red">✗ Missing steps in calculations</strong>
+          <p style="margin-top:3px">Always show: pᵢ values → H formula → each child H → weighted average → final subtraction. Partial marks!</p>
+        </div>
+      </div>
+    </div>
+
+  </div><!-- /grid -->
+</div><!-- /page -->
+
+<button class="print-btn no-print" onclick="window.print()">⊞ Print / Save as PDF</button>
+
+</body>
+</html>
